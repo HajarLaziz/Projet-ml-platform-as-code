@@ -1,0 +1,25 @@
+﻿# OpenTofu local state
+*.tfstate*
+.terraform/
+*.tfplan
+crash.log
+terraform.tfvars
+*.auto.tfvars
+
+# Local tools and environment
+.tools/
+.local/
+.venv/
+.env
+.env.*
+!.env.example
+
+# Kubernetes credentials and private keys
+*kubeconfig*
+*.key
+sealed-key-backup*
+*secret-plain*
+secrets.local/
+
+# Local agent files
+.firebridge/

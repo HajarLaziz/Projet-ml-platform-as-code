@@ -1,0 +1,19 @@
+# Single-instance configuration for the local kind cluster.
+crds:
+  install: true
+dex:
+  enabled: false
+notifications:
+  enabled: false
+redis-ha:
+  enabled: false
+controller:
+  replicas: 1
+server:
+  replicas: 1
+  service:
+    type: ClusterIP
+repoServer:
+  replicas: 1
+applicationSet:
+  replicas: 1
