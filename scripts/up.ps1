@@ -57,18 +57,27 @@ try {
 
     Invoke-Checked "tofu" @("-chdir=$Infra", "validate")
 
+   
     Write-Step "STEP 4 - Provisioning infrastructure"
 
-    Invoke-Checked "tofu" @(
-        "-chdir=$Infra",
-        "apply",
-        "-auto-approve",
-        "-input=false"
-    )
+    & tofu "-chdir=$Infra" apply -auto-approve -input=false -json |
+        ForEach-Object {
+            $Event = $_ | ConvertFrom-Json
 
-    if (-not (Test-Path $Kubeconfig)) {
-        throw "Kubeconfig not found"
+            if ($Event.type -in @(
+                "apply_start",
+                "apply_progress",
+                "apply_complete",
+                "change_summary"
+            )) {
+                Write-Host $Event.'@message'
+            }
+        }
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Infrastructure provisioning failed."
     }
+
 
     Write-Step "STEP 5 - Checking Kubernetes"
 
