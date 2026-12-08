@@ -1,0 +1,38 @@
+
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-privileged
+spec:
+  validationActions:
+    - Audit
+
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        mlops-security: enabled
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+          !has(c.securityContext) ||
+          !has(c.securityContext.privileged) ||
+          c.securityContext.privileged == false)
+        &&
+        (!has(object.spec.initContainers) ||
+          object.spec.initContainers.all(c,
+            !has(c.securityContext) ||
+            !has(c.securityContext.privileged) ||
+            c.securityContext.privileged == false))
+        &&
+        (!has(object.spec.ephemeralContainers) ||
+          object.spec.ephemeralContainers.all(c,
+            !has(c.securityContext) ||
+            !has(c.securityContext.privileged) ||
+            c.securityContext.privileged == false))
+      message: "Privileged containers are not allowed."
