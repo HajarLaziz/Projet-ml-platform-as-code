@@ -1,0 +1,10 @@
+
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: test-values
+
+namespaceSelector:
+  - name: policy-test
+    labels:
+      mlops-security: enabled

@@ -1,0 +1,74 @@
+
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: mlops-security-tests
+
+policies:
+  - ../../platform/policies/disallow-privileged.yaml
+  - ../../platform/policies/disallow-latest-tag.yaml
+  - ../../platform/policies/require-resource-limits.yaml
+  - ../../platform/policies/require-team-label.yaml
+
+resources:
+  - valid-pod.yaml
+  - invalid-pod.yaml
+
+variables: values.yaml
+
+results:
+  - policy: disallow-privileged
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/valid-pod
+    result: pass
+
+  - policy: disallow-privileged
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/invalid-pod
+    result: fail
+
+  - policy: disallow-latest-tag
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/valid-pod
+    result: pass
+
+  - policy: disallow-latest-tag
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/invalid-pod
+    result: fail
+
+  - policy: require-resource-limits
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/valid-pod
+    result: pass
+
+  - policy: require-resource-limits
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/invalid-pod
+    result: fail
+
+  - policy: require-team-label
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/valid-pod
+    result: pass
+
+  - policy: require-team-label
+    isValidatingPolicy: true
+    kind: Pod
+    resources:
+      - policy-test/invalid-pod
+    result: fail
