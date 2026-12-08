@@ -76,12 +76,28 @@ if ($LASTEXITCODE -ne 0) {
 
     $Timer = [System.Diagnostics.Stopwatch]::StartNew()
 
-    Invoke-Checked "tofu" @(
-        "-chdir=$Infra",
-        "destroy",
-        "-auto-approve",
-        "-input=false"
-    )
+    & tofu "-chdir=$Infra" apply -destroy -auto-approve -input=false -json |
+    ForEach-Object {
+        $Event = $_ | ConvertFrom-Json
+
+        if ($Event.type -eq "change_summary") {
+            $Event.'@message'
+        }
+    }
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Infrastructure destruction failed."
+}
+
+$Clusters = & kind get clusters
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Unable to verify cluster deletion."
+}
+
+if ($Clusters -contains "projet-ml-platform") {
+    throw "Target cluster still exists."
+}
 
     $Timer.Stop()
 

@@ -101,52 +101,74 @@ try {
         "--timeout=300s"
     )
 
+   
     Write-Step "STEP 7 - Optional key restoration"
 
     if ($KeyBackup -ne "") {
 
         if (-not (Test-Path $KeyBackup -PathType Leaf)) {
-            throw "Key backup file not found"
+            throw "Key backup file not found."
         }
 
-        $ExistingKeys = & kubectl --kubeconfig $Kubeconfig `
-            -n security get secrets `
-            -l sealedsecrets.bitnami.com/sealed-secrets-key `
-            -o name --ignore-not-found
-
-        if ($LASTEXITCODE -ne 0) {
-            throw "Unable to inspect existing keys"
+        if (-not (Select-String -Path $KeyBackup `
+            -Pattern '^\s+tls.key:' -Quiet)) {
+            throw "Invalid key backup."
         }
 
-        if ($ExistingKeys) {
-            throw "Existing sealing keys found. Refusing automatic restoration."
-        }
-
-        Invoke-Checked "kubectl" @(
-            "--kubeconfig", $Kubeconfig,
-            "create", "namespace", "security",
-            "--dry-run=client", "-o", "yaml"
-        )
+        # Create the namespace before checking existing keys
 
         $Namespace = & kubectl --kubeconfig $Kubeconfig `
             create namespace security --dry-run=client -o yaml
 
+        if ($LASTEXITCODE -ne 0) {
+            throw "Namespace manifest generation failed."
+        }
+
         $Namespace | & kubectl --kubeconfig $Kubeconfig apply -f -
 
         if ($LASTEXITCODE -ne 0) {
-            throw "Security namespace creation failed"
+            throw "Security namespace creation failed."
         }
+
+        # Check for existing sealing keys
+
+        $ExistingKeys = & kubectl --kubeconfig $Kubeconfig `
+            -n security get secrets `
+            -l sealedsecrets.bitnami.com/sealed-secrets-key `
+            -o name
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to inspect existing keys."
+        }
+
+        if ($ExistingKeys) {
+            throw "Existing sealing keys found. Restoration refused."
+        }
+
+        # Restore keys before GitOps bootstrap
 
         Invoke-Checked "kubectl" @(
             "--kubeconfig", $Kubeconfig,
             "create", "-f", $KeyBackup
         )
 
-        Write-Host "[OK] Key restoration submitted" -ForegroundColor Green
+        $RestoredKeys = & kubectl --kubeconfig $Kubeconfig `
+            -n security get secrets `
+            -l sealedsecrets.bitnami.com/sealed-secrets-key `
+            -o name
+
+        if ($LASTEXITCODE -ne 0 -or -not $RestoredKeys) {
+            throw "Key restoration verification failed."
+        }
+
+        Write-Host "[OK] Sealed Secrets keys restored" `
+            -ForegroundColor Green
     }
     else {
         Write-Host "No key backup requested."
     }
+
+
 
     Write-Step "STEP 8 - Bootstrapping GitOps"
 
