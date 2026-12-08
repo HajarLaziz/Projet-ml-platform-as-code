@@ -1,0 +1,85 @@
+
+name: ML Platform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  opentofu-validation:
+    name: OpenTofu Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: "1.13.11"
+          tofu_wrapper: false
+
+      - name: Check formatting
+        run: tofu -chdir=infra fmt -check -recursive
+
+      - name: Initialize providers
+        run: tofu -chdir=infra init -backend=false
+
+      - name: Validate infrastructure
+        run: tofu -chdir=infra validate
+
+  yaml-validation:
+    name: YAML Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install PyYAML==6.0.2
+
+      - name: Validate YAML files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          import sys
+
+          files = []
+          errors = []
+
+          for folder in ["platform", "teams", "tests/kyverno"]:
+              root = Path(folder)
+              files.extend(root.rglob("*.yaml"))
+              files.extend(root.rglob("*.yml"))
+
+          for path in sorted(files):
+              try:
+                  with path.open(encoding="utf-8-sig") as f:
+                      list(yaml.safe_load_all(f))
+                  print(f"PASS: {path}")
+              except Exception as exc:
+                  print(f"FAIL: {path}: {exc}")
+                  errors.append(str(path))
+
+          print(f"Validated files: {len(files)}")
+          print(f"Errors: {len(errors)}")
+
+          sys.exit(1 if errors or not files else 0)
+          PY
