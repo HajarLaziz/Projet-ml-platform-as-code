@@ -1,12 +1,11 @@
-
+﻿
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: disallow-latest-tag
 spec:
   validationActions:
-    - Audit
-
+    - Deny
   matchConstraints:
     namespaceSelector:
       matchLabels:
@@ -28,3 +27,4 @@ spec:
             c.image.matches('(^|.*/)[^/:@]+(:[^/:@]+|@sha256:[a-fA-F0-9]{64})$')
             && !c.image.endsWith(':latest')))
       message: "Images must use an explicit non-latest tag or SHA256 digest."
+

@@ -1,12 +1,11 @@
-
+﻿
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: require-resource-limits
 spec:
   validationActions:
-    - Audit
-
+    - Deny
   matchConstraints:
     namespaceSelector:
       matchLabels:
@@ -32,3 +31,4 @@ spec:
             'cpu' in c.resources.limits &&
             'memory' in c.resources.limits))
       message: "CPU and memory limits are required."
+

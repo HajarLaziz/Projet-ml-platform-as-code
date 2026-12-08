@@ -1,12 +1,11 @@
-
+﻿
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: require-team-label
 spec:
   validationActions:
-    - Audit
-
+    - Deny
   matchConstraints:
     namespaceSelector:
       matchLabels:
@@ -23,3 +22,4 @@ spec:
         'team' in object.metadata.labels &&
         object.metadata.labels['team'] != ''
       message: "A non-empty team label is required."
+

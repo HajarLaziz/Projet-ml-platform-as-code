@@ -1,12 +1,11 @@
-
+﻿
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: disallow-privileged
 spec:
   validationActions:
-    - Audit
-
+    - Deny
   matchConstraints:
     namespaceSelector:
       matchLabels:
@@ -36,3 +35,4 @@ spec:
             !has(c.securityContext.privileged) ||
             c.securityContext.privileged == false))
       message: "Privileged containers are not allowed."
+
