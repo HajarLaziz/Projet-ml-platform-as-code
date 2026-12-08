@@ -1,0 +1,67 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: mlops-teams
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+
+  generators:
+    - git:
+        repoURL: https://github.com/HajarLaziz/Projet-ml-platform-as-code.git
+        revision: main
+        requeueAfterSeconds: 60
+        files:
+          - path: teams/team-*.yaml
+
+  template:
+    metadata:
+      name: 'team-{{ .team.name }}'
+      labels:
+        app.kubernetes.io/part-of: ml-platform
+        team: '{{ .team.name }}'
+
+    spec:
+      project: default
+
+      source:
+        repoURL: https://github.com/HajarLaziz/Projet-ml-platform-as-code.git
+        targetRevision: main
+        path: charts/team-template
+        helm:
+          valueFiles:
+            - '../../teams/{{ .path.filename }}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'team-{{ .team.name }}'
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+
+        managedNamespaceMetadata:
+          labels:
+            mlops-security: enabled
+            team: '{{ .team.name }}'
+
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+
+  syncPolicy:
+    preserveResourcesOnDeletion: true
