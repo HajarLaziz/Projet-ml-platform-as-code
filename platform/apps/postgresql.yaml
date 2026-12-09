@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/HajarLaziz/Projet-ml-platform-as-code.git
-    targetRevision: feature/ml-services
+    targetRevision: main
     path: platform/ml/postgresql
   destination:
     server: https://kubernetes.default.svc
@@ -20,3 +20,4 @@ spec:
     retry:
       limit: 10
       backoff: {duration: 10s, factor: 2, maxDuration: 5m}
+
