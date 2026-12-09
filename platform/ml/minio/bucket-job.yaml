@@ -1,0 +1,48 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-bucket-init
+  namespace: ml-platform
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        team: platform
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: init
+          image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              export MC_CONFIG_DIR=/tmp/mc
+              MC=$(command -v mc || command -v mcli)
+              i=0
+              until $MC alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
+                i=$((i+1)); [ $i -ge 30 ] && echo "MinIO injoignable" && exit 1
+                sleep 3
+              done
+              $MC mb --ignore-existing local/mlflow-artifacts
+              cat > /tmp/policy.json <<'EOF'
+              {"Version":"2012-10-17","Statement":[
+                {"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation"],"Resource":["arn:aws:s3:::mlflow-artifacts"]},
+                {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::mlflow-artifacts/*"]}]}
+              EOF
+              $MC admin user add local "$MLFLOW_ACCESS_KEY" "$MLFLOW_SECRET_KEY"
+              $MC admin policy create local mlflow-rw /tmp/policy.json || $MC admin policy add local mlflow-rw /tmp/policy.json
+              $MC admin policy attach local mlflow-rw --user "$MLFLOW_ACCESS_KEY" || $MC admin policy set local mlflow-rw user="$MLFLOW_ACCESS_KEY"
+              echo "Initialisation terminee"
+          envFrom:
+            - secretRef:
+                name: minio-credentials
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          securityContext:
+            privileged: false
