@@ -1,0 +1,8 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: iris-train-
+  namespace: team-test
+spec:
+  workflowTemplateRef:
+    name: iris-train
