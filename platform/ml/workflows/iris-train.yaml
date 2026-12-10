@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: iris-train
+  namespace: team-test
+spec:
+  entrypoint: train
+  serviceAccountName: workflow-runner
+  templates:
+    - name: train
+      metadata:
+        labels:
+          team: test
+      container:
+        image: iris-train:1.0.0
+        imagePullPolicy: IfNotPresent
+        command: ["python", "/home/trainer/train.py"]
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: http://mlflow.ml-platform.svc.cluster.local:5000
+          - name: MLFLOW_EXPERIMENT
+            value: team-test-experiment
+          - name: S3_ENDPOINT
+            value: http://minio.ml-platform.svc.cluster.local:9000
+          - name: MODEL_BUCKET
+            value: mlflow-artifacts
+          - name: AWS_ACCESS_KEY_ID
+            valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_ACCESS_KEY_ID}}
+          - name: AWS_SECRET_ACCESS_KEY
+            valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_SECRET_ACCESS_KEY}}
+        resources:
+          requests: {cpu: 200m, memory: 512Mi}
+          limits: {cpu: "1", memory: 1Gi}
+        securityContext:
+          privileged: false
