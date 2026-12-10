@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+        team: platform
+    spec:
+      containers:
+        - name: mlflow
+          image: mlflow-server:3.1.1-2
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - >-
+              mlflow server --host 0.0.0.0 --port 5000
+              --backend-store-uri "$MLFLOW_DB_URI"
+              --serve-artifacts
+              --artifacts-destination s3://mlflow-artifacts
+          env:
+            - name: MLFLOW_S3_ENDPOINT_URL
+              value: http://minio.ml-platform.svc.cluster.local:9000
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: {secretKeyRef: {name: minio-credentials, key: MLFLOW_ACCESS_KEY}}
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: minio-credentials, key: MLFLOW_SECRET_KEY}}
+            - name: MLFLOW_DB_URI
+              valueFrom: {secretKeyRef: {name: mlflow-db, key: MLFLOW_DB_URI}}
+          ports:
+            - {name: http, containerPort: 5000}
+          readinessProbe:
+            httpGet: {path: /health, port: 5000}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: 5000}
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: 1, memory: 1Gi}
+          securityContext:
+            privileged: false
+

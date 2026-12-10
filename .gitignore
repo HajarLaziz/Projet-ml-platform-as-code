@@ -23,3 +23,7 @@ secrets.local/
 
 # Local agent files
 .firebridge/
+
+.venv-mlflow/
+
+.venv-mlflow/

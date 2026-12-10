@@ -1,0 +1,16 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: mlflow-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  namespace: ml-platform
+spec:
+  encryptedData:
+    MLFLOW_DB_URI: AgBOWrDwLXGwDtRlwp4yczB/p2cIyTIoJU6rvAOHkjSFlK3fQVFfHutx62LdlQenhPMTHHFHqiloh2CECofGugT2gBX2a6a5I1SWAhCd/Z39CN1d6mIXx0GIvrJ/k27KB3n6WTh41rQ7Y6V3aEuB9H9V9zirXyIBzKFt8s5mjLRnqcNwZBMhTNTbZNFNQzqUEKYC0bWXgnjCg28EZzMOSVw5coHKq8kVtyeu05UCL2crieOrZxfiSBvZfGBfKPitNNRV6eEZ238d/5oqFzyAGfxCwWk+y02aM/ICmtTw7Dvc6hmS58o2WpmNXS/C/GKX8ZMjf5IDqhfApB6SP9Cg4N8cPtdYomKfN0nCgNacjc6EBdrtu6dcEFe/zVyN9H42eqoxq/7iUAGPeu3Nd2ZEipk9iTS4I8MaVoHdM4xq40ilOekc46wSpEojuG3SIJMcBDzIT3lvcj0OaF0G4SMOPnECGVZ1O8tM9HrTuxe3hsFSux2rGp0NOKEitVEFLKMeuZwFIqxhLJryzKVmP9/WgEANV4mTOKEctalPisBRhQ/VlnVaFruLqf2SYVEhBGNFKqlF2bhEr0VLAbI4xqn0r3PKESzU1JAooW3HP8htGE8jHEWhDOU+5AKzjUltRQFStlIy2lBNjGmhbyOyhMyplL56c78khtcUCA5vbQF/Dm4HuNzdAoUOkUZlwai3TLFcmW7VlBXcTEgUduD/WiHGqVEAk6QLiz1STgvo3keyjv8Y2VpoHJUYqmiyR/0CQtrDXGiHNSARWIXjoxexgalPDsGLBHb1dbXmj6l9UqyCV/c/7xUuhfC1aWQWNUrZAeVG1iZ9Kmhwgi20WkS/zT1oyhw=
+  template:
+    metadata:
+      name: mlflow-db
+      namespace: ml-platform
+
