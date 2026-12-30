@@ -5,7 +5,7 @@
 PS := powershell -NoProfile -ExecutionPolicy Bypass -File
 REVISION ?= main
 
-.PHONY: help up status test test-full repair destroy rebuild
+.PHONY: help up status test test-full repair destroy rebuild images
 
 help:
 > @echo ML Platform as Code
@@ -39,3 +39,6 @@ destroy:
 
 rebuild:
 > $(PS) scripts/rebuild.ps1 -Revision "$(REVISION)"
+
+images:
+> $(PS) scripts/load-images.ps1
