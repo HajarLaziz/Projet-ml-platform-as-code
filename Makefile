@@ -5,7 +5,7 @@
 PS := powershell -NoProfile -ExecutionPolicy Bypass -File
 REVISION ?= main
 
-.PHONY: help up status test test-full repair destroy rebuild images
+.PHONY: help up status test test-full test-teams repair destroy rebuild images
 
 help:
 > @echo ML Platform as Code
@@ -14,6 +14,7 @@ help:
 > @echo make status      - Display platform status
 > @echo make test        - Run baseline tests
 > @echo make test-full   - Include ApplicationSet check
+> @echo make test-teams  - Test ML services and team onboarding
 > @echo make repair      - Run network recovery
 > @echo make destroy     - Preview destruction
 > @echo make rebuild     - Preview reconstruction
@@ -30,6 +31,9 @@ test:
 
 test-full:
 > $(PS) scripts/test.ps1 -RequireApplicationSet
+
+test-teams:
+> $(PS) scripts/test-teams.ps1
 
 repair:
 > $(PS) scripts/repair-network.ps1
