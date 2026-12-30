@@ -1,0 +1,6 @@
+apiVersion: v2
+name: team-template
+description: Self-service resources for one ML team (quota, limits, RBAC, storage, S3 bucket, MLflow experiment)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
