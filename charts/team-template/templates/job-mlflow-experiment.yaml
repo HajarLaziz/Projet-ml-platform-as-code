@@ -1,0 +1,67 @@
+{{- if .Values.mlflow.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: team-mlflow-experiment
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "team.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: experiment
+          image: mlflow-server:3.1.1-2
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: http://mlflow.ml-platform.svc.cluster.local:5000
+            - name: EXPERIMENT
+              value: {{ .Values.mlflow.experimentName | quote }}
+            - name: TEAM
+              value: {{ .Values.team.name | quote }}
+          command: ["sh", "-c"]
+          args:
+            - |
+              python - <<'PY'
+              import os, sys, time
+              from mlflow.exceptions import MlflowException
+              from mlflow.tracking import MlflowClient
+              name, team = os.environ["EXPERIMENT"], os.environ["TEAM"]
+              client = MlflowClient()
+              for _ in range(30):
+                  try:
+                      client.search_experiments(max_results=1)
+                      break
+                  except Exception:
+                      time.sleep(3)
+              else:
+                  sys.exit("MLflow injoignable")
+              exp = client.get_experiment_by_name(name)
+              if exp is None:
+                  try:
+                      client.create_experiment(name, tags={"team": team})
+                  except MlflowException as e:
+                      if e.error_code != "RESOURCE_ALREADY_EXISTS":
+                          raise
+                  exp = client.get_experiment_by_name(name)
+              if exp is None or exp.lifecycle_stage != "active":
+                  sys.exit("experience absente ou supprimee: " + name)
+              print("experience prete:", exp.name, exp.experiment_id)
+              PY
+{{- end }}
