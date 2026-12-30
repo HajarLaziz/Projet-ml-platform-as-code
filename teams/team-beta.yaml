@@ -1,0 +1,25 @@
+
+team:
+  name: beta
+  description: "Data Science Team beta"
+
+quota:
+  cpu: "4"
+  memory: "8Gi"
+  pods: "10"
+  storage: "10Gi"
+
+storage:
+  enabled: true
+  size: "5Gi"
+  storageClassName: standard
+  bucket: team-beta
+
+rbac:
+  enabled: true
+  group: team-beta
+
+mlflow:
+  enabled: true
+  experimentName: team-beta-experiment
+
