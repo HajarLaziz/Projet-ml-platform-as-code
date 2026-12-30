@@ -1,6 +1,8 @@
-# Sizing defaults. Required keys come from teams/team-<name>.yaml and are
-# enforced by values.schema.json: team.name, storage.bucket, rbac.group,
-# mlflow.experimentName.
+# Example defaults so the chart lints and renders without a values file (CI).
+# Real teams override everything through teams/team-<name>.yaml.
+team:
+  name: example
+  description: "Example team (defaults only)"
 quota:
   cpu: "2"
   memory: "4Gi"
@@ -10,7 +12,10 @@ storage:
   enabled: true
   size: "5Gi"
   storageClassName: standard
+  bucket: team-example
 rbac:
   enabled: true
+  group: team-example
 mlflow:
   enabled: true
+  experimentName: team-example-experiment
