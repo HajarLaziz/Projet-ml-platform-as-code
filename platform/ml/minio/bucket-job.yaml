@@ -37,6 +37,13 @@ spec:
               $MC admin user add local "$MLFLOW_ACCESS_KEY" "$MLFLOW_SECRET_KEY"
               $MC admin policy create local mlflow-rw /tmp/policy.json || $MC admin policy add local mlflow-rw /tmp/policy.json
               $MC admin policy attach local mlflow-rw --user "$MLFLOW_ACCESS_KEY" || $MC admin policy set local mlflow-rw user="$MLFLOW_ACCESS_KEY"
+              cat > /tmp/provisioner.json <<'EOF'
+              {"Version":"2012-10-17","Statement":[
+                {"Effect":"Allow","Action":["s3:CreateBucket","s3:ListBucket","s3:GetBucketLocation"],"Resource":["arn:aws:s3:::team-*"]}]}
+              EOF
+              $MC admin user add local "$PROVISIONER_ACCESS_KEY" "$PROVISIONER_SECRET_KEY"
+              $MC admin policy create local team-provisioner /tmp/provisioner.json || $MC admin policy add local team-provisioner /tmp/provisioner.json
+              $MC admin policy attach local team-provisioner --user "$PROVISIONER_ACCESS_KEY" || $MC admin policy set local team-provisioner user="$PROVISIONER_ACCESS_KEY"
               echo "Initialisation terminee"
           envFrom:
             - secretRef:
