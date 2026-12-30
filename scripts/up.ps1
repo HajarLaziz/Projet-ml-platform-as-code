@@ -179,6 +179,12 @@ try {
 
 
 
+    Write-Step "STEP 7b - Building and loading local images"
+
+    Invoke-Checked "powershell" @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass",
+        "-File", (Join-Path $PSScriptRoot "load-images.ps1")
+    )
     Write-Step "STEP 8 - Bootstrapping GitOps"
 
     Invoke-Checked "kubectl" @(
