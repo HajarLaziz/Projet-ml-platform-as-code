@@ -1,0 +1,24 @@
+
+team:
+  name: alpha
+  description: "Data Science Team Alpha"
+
+quota:
+  cpu: "4"
+  memory: "8Gi"
+  pods: "10"
+  storage: "10Gi"
+
+storage:
+  enabled: true
+  size: "5Gi"
+  storageClassName: standard
+  bucket: team-alpha
+
+rbac:
+  enabled: true
+  group: team-alpha
+
+mlflow:
+  enabled: true
+  experimentName: team-alpha-experiment
