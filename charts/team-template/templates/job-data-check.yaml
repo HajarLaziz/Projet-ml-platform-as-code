@@ -1,0 +1,47 @@
+{{- if .Values.storage.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: team-data-check
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "team.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "team.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: check
+          image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              f=/data/.write-check
+              echo "ok-$(date +%s)" > "$f"
+              test -s "$f"
+              cat "$f"
+              rm -f "$f"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: team-data
+{{- end }}

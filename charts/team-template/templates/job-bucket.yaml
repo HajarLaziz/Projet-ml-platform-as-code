@@ -1,0 +1,52 @@
+{{- if .Values.storage.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "team-%s-bucket" .Values.team.name }}
+  namespace: ml-platform
+  labels:
+    {{- include "team.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "team.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: provision
+          image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          env:
+            - name: BUCKET
+              value: {{ .Values.storage.bucket | quote }}
+            - name: PROVISIONER_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: minio-credentials, key: PROVISIONER_ACCESS_KEY}}
+            - name: PROVISIONER_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: minio-credentials, key: PROVISIONER_SECRET_KEY}}
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              export MC_CONFIG_DIR=/tmp/mc
+              MC=$(command -v mcli || command -v mc)
+              i=0
+              until $MC alias set prov http://minio.ml-platform.svc.cluster.local:9000 "$PROVISIONER_ACCESS_KEY" "$PROVISIONER_SECRET_KEY" >/dev/null 2>&1; do
+                i=$((i+1)); [ $i -ge 30 ] && echo "MinIO injoignable" && exit 1
+                sleep 3
+              done
+              $MC mb --ignore-existing "prov/$BUCKET"
+              $MC ls "prov/$BUCKET" >/dev/null
+              echo "Bucket $BUCKET pret"
+{{- end }}
