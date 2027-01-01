@@ -2,6 +2,7 @@
 param(
     [switch]$Execute,
     [string]$Revision = "main",
+    [int]$SyncTimeoutMinutes = 45,
     [string]$KeyBackup = "$env:LOCALAPPDATA\MLops-backup\sealed-key-backup.yaml"
 )
 
@@ -119,7 +120,7 @@ try {
         "kyverno-policies"
     )
 
-    $Deadline = (Get-Date).AddMinutes(20)
+    $Deadline = (Get-Date).AddMinutes($SyncTimeoutMinutes)
     $Ready = $false
 
     do {
@@ -157,7 +158,7 @@ try {
     } while (-not $Ready -and (Get-Date) -lt $Deadline)
 
     if (-not $Ready) {
-        throw "GitOps synchronization timed out."
+        throw "GitOps synchronization timed out after $SyncTimeoutMinutes minutes."
     }
 
     Invoke-Checked "kubectl" @(
