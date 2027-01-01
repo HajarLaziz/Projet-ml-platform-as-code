@@ -181,3 +181,57 @@ jobs:
           fi
 
           echo "Validated Helm charts: $count"
+
+  kyverno-workload-check:
+    name: Kyverno Workload Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install PyYAML==6.0.2
+
+      - name: Install Kyverno CLI
+        run: |
+          VERSION=v1.20.0
+          curl -fsSL "https://github.com/kyverno/kyverno/releases/download/${VERSION}/kyverno-cli_${VERSION}_linux_x86_64.tar.gz" -o /tmp/kyverno.tar.gz
+          tar -xzf /tmp/kyverno.tar.gz -C /tmp
+          sudo install /tmp/kyverno /usr/local/bin/kyverno
+
+      - name: Check workloads against security policies
+        run: |
+          set -euo pipefail
+          files=$(find workloads -type f \( -name '*.yaml' -o -name '*.yml' \) | sort)
+          if [ -z "$files" ]; then echo "No manifests in workloads/"; exit 0; fi
+          python3 - <<'PY'
+          import yaml, pathlib, sys
+          ns, missing = set(), []
+          for p in pathlib.Path("workloads").rglob("*.y*ml"):
+              for d in yaml.safe_load_all(p.open(encoding="utf-8")):
+                  if not d or d.get("kind") == "Namespace":
+                      continue
+                  n = d.get("metadata", {}).get("namespace")
+                  if n:
+                      ns.add(n)
+                  else:
+                      missing.append(f"{p}: {d.get('kind')} without metadata.namespace")
+          if missing:
+              print("ERROR: metadata.namespace is required in workloads/")
+              print("\n".join(missing))
+              sys.exit(1)
+          with open("/tmp/ci-values.yaml", "w") as f:
+              f.write("apiVersion: cli.kyverno.io/v1alpha1\nkind: Value\nmetadata: {name: ci-values}\nnamespaceSelector:\n")
+              for n in sorted(ns):
+                  f.write(f"  - name: {n}\n    labels: {{mlops-security: enabled}}\n")
+          PY
+          args=""
+          for f in $files; do args="$args --resource $f"; done
+          kyverno apply platform/policies/disallow-privileged.yaml platform/policies/disallow-latest-tag.yaml platform/policies/require-resource-limits.yaml platform/policies/require-team-label.yaml $args --values-file /tmp/ci-values.yaml
